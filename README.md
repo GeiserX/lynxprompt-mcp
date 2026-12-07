@@ -108,6 +108,14 @@ The npm package downloads the release binary on first run and checks its sha256 
 
 [LynxPrompt](https://github.com/GeiserX/LynxPrompt), the self-hosted platform this server talks to.
 
+## Support this project
+
+**Disclosure.** The referrals hub and [CashPilot](https://github.com/GeiserX/CashPilot) carry affiliate and referral links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
+
+- Hosting discounts and the other offers are on the [referrals hub](https://geiserx.github.io/referrals/).
+- [CashPilot](https://github.com/GeiserX/CashPilot) is a self-hosted dashboard that runs passive-income apps on hardware you already have. What it earns depends on your country, ISP and hardware.
+- A star on [GitHub](https://github.com/GeiserX/lynxprompt-mcp) helps other people find the project. You can also back the work on [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) or [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+
 ## License
 
 [GPL-3.0-or-later](https://github.com/GeiserX/lynxprompt-mcp/blob/main/LICENSE)
