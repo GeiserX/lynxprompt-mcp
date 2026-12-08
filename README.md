@@ -108,6 +108,16 @@ The npm package downloads the release binary on first run and checks its sha256 
 
 [LynxPrompt](https://github.com/GeiserX/LynxPrompt), the self-hosted platform this server talks to.
 
+## Useful tools & discounts
+
+If you use MCP servers from a Mac, these pair well with lynxprompt-mcp:
+
+- **[Raycast](https://raycast.com/?via=sergio-fernandez)** — a keyboard launcher for macOS whose AI chat can call MCP servers such as this one; **10% off Raycast Pro**.
+- **[CashPilot](https://github.com/GeiserX/CashPilot)** — another project by the same author: a self-hosted dashboard that puts idle homelab hardware to work.
+- More tools and discounts across GeiserX projects: **[geiserx.github.io/referrals](https://geiserx.github.io/referrals/)**.
+
+<sub>Some links above may be affiliate links — if you use them, the author may earn a small commission at no extra cost to you, which helps keep this project maintained. Direct support: [GitHub Sponsors](https://github.com/sponsors/geiserx) · [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).</sub>
+
 ## License
 
 [GPL-3.0-or-later](https://github.com/GeiserX/lynxprompt-mcp/blob/main/LICENSE)
