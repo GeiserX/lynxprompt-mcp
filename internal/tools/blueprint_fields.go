@@ -36,7 +36,8 @@ var (
 	)
 	visibilityProperty = mcp.WithString("visibility",
 		mcp.Description("PRIVATE (only you), TEAM (your team) or PUBLIC. PUBLIC publishes the content "+
-			"to the public marketplace where anyone can read it."),
+			"to the public marketplace where anyone can read it, and is refused unless this server "+
+			"runs with LYNXPROMPT_ALLOW_PUBLISH=true."),
 		mcp.Enum(visibilities...),
 	)
 	teamIDProperty = mcp.WithString("team_id",

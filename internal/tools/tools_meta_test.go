@@ -66,7 +66,7 @@ func TestRegister_read_only_hides_every_mutating_tool(t *testing.T) {
 	lp := client.New("http://localhost", "")
 	for _, readOnly := range []bool{false, true} {
 		s := server.NewMCPServer("t", "0")
-		Register(s, lp, readOnly)
+		Register(s, lp, readOnly, false)
 		got := s.ListTools()
 		for name, h := range wantHints {
 			_, present := got[name]

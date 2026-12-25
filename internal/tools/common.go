@@ -48,10 +48,19 @@ func All(lp *client.Client) []Def {
 
 // Register adds the tools to s. With readOnly set, tools that change data are
 // not registered at all, so neither the client nor the model ever sees them.
-func Register(s *server.MCPServer, lp *client.Client, readOnly bool) {
+// Without allowPublish the write tools refuse to make content public.
+func Register(s *server.MCPServer, lp *client.Client, readOnly, allowPublish bool) {
 	for _, d := range All(lp) {
 		if readOnly && !d.ReadOnly() {
 			continue
+		}
+		if !allowPublish {
+			switch d.Tool.Name {
+			case "create_blueprint":
+				d.Handler = refusePublicVisibility(d.Handler)
+			case "update_blueprint":
+				d.Handler = refusePublicVisibility(refusePublicUpdate(lp, d.Handler))
+			}
 		}
 		s.AddTool(d.Tool, d.Handler)
 	}

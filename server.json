@@ -6,14 +6,14 @@
   "websiteUrl": "https://github.com/GeiserX/lynxprompt-mcp",
   "icons": [
     {
-      "src": "https://lynxprompt.geiser.cloud/favicon.svg",
+      "src": "https://lynxprompt.com/favicon.svg",
       "mimeType": "image/svg+xml",
       "sizes": [
         "any"
       ]
     },
     {
-      "src": "https://lynxprompt.geiser.cloud/icon-192.png",
+      "src": "https://lynxprompt.com/icon-192.png",
       "mimeType": "image/png",
       "sizes": [
         "192x192"
@@ -44,15 +44,23 @@
         },
         {
           "name": "LYNXPROMPT_URL",
-          "description": "LynxPrompt instance URL; https:// unless the host is loopback.",
+          "description": "LynxPrompt instance URL; https:// unless the host is local, private or on a tailnet.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
-          "default": "https://lynxprompt.geiser.cloud"
+          "default": "https://lynxprompt.com"
         },
         {
           "name": "LYNXPROMPT_READ_ONLY",
           "description": "Set to true to register only the read tools (no create, update or delete).",
+          "isRequired": false,
+          "format": "boolean",
+          "isSecret": false,
+          "default": "false"
+        },
+        {
+          "name": "LYNXPROMPT_ALLOW_PUBLISH",
+          "description": "Set to true to let the write tools publish: visibility PUBLIC, and edits of a blueprint that is already public.",
           "isRequired": false,
           "format": "boolean",
           "isSecret": false,
@@ -76,15 +84,23 @@
         },
         {
           "name": "LYNXPROMPT_URL",
-          "description": "LynxPrompt instance URL; https:// unless the host is loopback.",
+          "description": "LynxPrompt instance URL; https:// unless the host is local, private or on a tailnet.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
-          "default": "https://lynxprompt.geiser.cloud"
+          "default": "https://lynxprompt.com"
         },
         {
           "name": "LYNXPROMPT_READ_ONLY",
           "description": "Set to true to register only the read tools (no create, update or delete).",
+          "isRequired": false,
+          "format": "boolean",
+          "isSecret": false,
+          "default": "false"
+        },
+        {
+          "name": "LYNXPROMPT_ALLOW_PUBLISH",
+          "description": "Set to true to let the write tools publish: visibility PUBLIC, and edits of a blueprint that is already public.",
           "isRequired": false,
           "format": "boolean",
           "isSecret": false,

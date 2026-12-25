@@ -14,7 +14,7 @@
 
 <p align="center"><strong>An MCP server for any LynxPrompt instance. LLMs use it to browse, search and manage AI configuration blueprints.</strong></p>
 
-It works with [lynxprompt.geiser.cloud](https://lynxprompt.geiser.cloud) or your own self-hosted LynxPrompt, over HTTP or stdio.
+It works with [lynxprompt.com](https://lynxprompt.com) or your own self-hosted LynxPrompt, over HTTP or stdio.
 
 ## Features
 
@@ -35,15 +35,15 @@ It works with [lynxprompt.geiser.cloud](https://lynxprompt.geiser.cloud) or your
 | `get_blueprint` | Any blueprint you can see (yours, your team's, public) with content and `content_checksum` | no |
 | `list_hierarchies` | Your hierarchies (monorepo groupings), paged | no |
 | `get_hierarchy` | One hierarchy with its blueprints, flat and as a tree | no |
-| `create_blueprint` | New blueprint; `visibility: PUBLIC` publishes it | yes |
-| `update_blueprint` | Change fields; pass `expected_checksum` | yes, overwrites |
+| `create_blueprint` | New blueprint; `visibility: PUBLIC` publishes it and needs `LYNXPROMPT_ALLOW_PUBLISH=true` | yes |
+| `update_blueprint` | Change fields; pass `expected_checksum`. A public blueprint needs `LYNXPROMPT_ALLOW_PUBLISH=true` | yes, overwrites |
 | `delete_blueprint` | Permanent delete | yes, destructive |
 | `create_hierarchy` | New hierarchy; returns the existing one for the same `repository_root` | yes |
 | `delete_hierarchy` | Delete a hierarchy; its blueprints are kept, unlinked | yes, destructive |
 
 ## Install
 
-Create an API token on your LynxPrompt instance under Settings, API tokens. For a self-hosted instance also set `LYNXPROMPT_URL`. Add `LYNXPROMPT_READ_ONLY=true` to hide the write tools.
+Create an API token on your LynxPrompt instance under Settings, API tokens. For a self-hosted instance also set `LYNXPROMPT_URL`. Add `LYNXPROMPT_READ_ONLY=true` to hide the write tools, or `LYNXPROMPT_ALLOW_PUBLISH=true` to let them publish.
 
 **Claude Code**
 
