@@ -809,3 +809,77 @@ func TestListBlueprints_sends_paging_and_visibility(t *testing.T) {
 		t.Errorf("hierarchies query = %q", gotQuery)
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Redirects
+// ---------------------------------------------------------------------------
+
+func TestRedirect_to_another_origin_is_reported_not_followed(t *testing.T) {
+	for _, status := range []int{301, 302, 303, 307, 308} {
+		var reached []string
+		other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			reached = append(reached, r.Method+" auth="+r.Header.Get("Authorization"))
+			w.Write([]byte(`{}`))
+		}))
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, other.URL+r.URL.Path+"?note=private", status)
+		}))
+		c := New(srv.URL, "lp_secret")
+		calls := map[string]func() error{
+			"list": func() error { _, err := c.ListBlueprints(context.Background(), ListOptions{}); return err },
+			"create": func() error {
+				_, err := c.CreateBlueprint(context.Background(), map[string]any{"name": "x"})
+				return err
+			},
+			"search": func() error { _, err := c.SearchBlueprints(context.Background(), SearchParams{}); return err },
+		}
+		for name, call := range calls {
+			err := call()
+			if err == nil {
+				t.Errorf("%d %s: want an error", status, name)
+				continue
+			}
+			if !strings.Contains(err.Error(), "set LYNXPROMPT_URL") || !strings.Contains(err.Error(), other.URL) {
+				t.Errorf("%d %s: error should name the address to set, got %q", status, name, err)
+			}
+			if strings.Contains(err.Error(), "note=") || strings.Contains(err.Error(), "lp_secret") {
+				t.Errorf("%d %s: error shows more than the origin: %q", status, name, err)
+			}
+		}
+		if len(reached) > 0 {
+			t.Errorf("%d: the other origin got requests: %v", status, reached)
+		}
+		srv.Close()
+		other.Close()
+	}
+}
+
+func TestRedirect_on_the_same_server_does_not_turn_a_write_into_a_read(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Method+" "+r.URL.Path)
+		if r.URL.Path == "/moved" {
+			w.Write([]byte(`{"blueprint":{"id":"bp_a"}}`))
+			return
+		}
+		http.Redirect(w, r, "/moved", http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+	_, err := New(srv.URL, "tok").DeleteBlueprint(context.Background(), "bp_a")
+	if err == nil || !strings.Contains(err.Error(), "same server") {
+		t.Errorf("want an error about the redirect, got %v", err)
+	}
+	if len(got) != 1 {
+		t.Errorf("requests = %v, want only the DELETE", got)
+	}
+}
+
+func TestRedirect_without_a_usable_location_is_an_error(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+	if _, err := New(srv.URL, "tok").GetUser(context.Background()); err == nil || !strings.Contains(err.Error(), "LYNXPROMPT_URL") {
+		t.Errorf("want an error naming LYNXPROMPT_URL, got %v", err)
+	}
+}

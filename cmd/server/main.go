@@ -149,7 +149,7 @@ func main() {
 		log.Fatal(err)
 	}
 	lp := client.New(cfg.BaseURL, cfg.Token)
-	s := mcpserver.New(lp, mcpserver.Options{ReadOnly: cfg.ReadOnly})
+	s := mcpserver.New(lp, mcpserver.Options{ReadOnly: cfg.ReadOnly, AllowPublish: cfg.AllowPublish})
 	if cfg.ReadOnly {
 		log.Println("read-only mode: create, update and delete tools are not registered")
 	}

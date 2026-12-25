@@ -122,8 +122,29 @@ func New(base, token string) *Client {
 	return &Client{
 		base:  strings.TrimRight(base, "/"),
 		token: token,
-		hc:    &http.Client{Timeout: 30 * time.Second},
+		hc: &http.Client{
+			Timeout: 30 * time.Second,
+			// Never follow a redirect: the token goes only to the configured
+			// server, and net/http would turn a redirected write into a GET.
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
 	}
+}
+
+// redirectError explains a redirect that was not followed. It names only the
+// target's origin, which is what LYNXPROMPT_URL would have to be.
+func redirectError(resp *http.Response) error {
+	msg := fmt.Sprintf("LynxPrompt API returned %d, a redirect that is not followed", resp.StatusCode)
+	to, err := resp.Location()
+	if err != nil || to.Host == "" {
+		return errors.New(msg + "; check LYNXPROMPT_URL")
+	}
+	from := resp.Request.URL
+	if to.Scheme == from.Scheme && strings.EqualFold(to.Host, from.Host) {
+		return errors.New(msg + "; it points to another path on the same server, so check LYNXPROMPT_URL")
+	}
+	origin := oneLine(to.Scheme + "://" + to.Host)
+	return fmt.Errorf("%s; it points to %s. If that is your LynxPrompt instance, set LYNXPROMPT_URL to it", msg, origin)
 }
 
 func (c *Client) buildURL(path string, q url.Values) string {
@@ -157,6 +178,9 @@ func (c *Client) send(req *http.Request, withAuth bool) ([]byte, error) {
 	if resp.StatusCode >= 400 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
 		return nil, newAPIError(resp.StatusCode, b)
+	}
+	if resp.StatusCode >= 300 {
+		return nil, redirectError(resp)
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {

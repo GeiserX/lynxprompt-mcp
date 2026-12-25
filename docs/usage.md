@@ -17,7 +17,7 @@
 
 Ids are `bp_...` for blueprints and `ha_...` for hierarchies. Results come back as `structuredContent` that matches each tool's output schema, plus the same JSON as text. Blueprint content is sent to the API base64-encoded (`content_base64`), so Cloudflare's firewall in front of the hosted instance does not reject shell or config snippets.
 
-With `LYNXPROMPT_READ_ONLY=true` only the five read tools are registered.
+With `LYNXPROMPT_READ_ONLY=true` only the five read tools are registered. `visibility: PUBLIC` and updates of a blueprint that is already public need `LYNXPROMPT_ALLOW_PUBLISH=true`.
 
 ## Resources
 
