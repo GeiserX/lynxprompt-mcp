@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+"use strict";
+
+// The last release of lynxprompt-mcp. It answers every MCP client with one
+// message: what replaces it, and what to change. It reads no setting and
+// sends no request.
+
+const { version } = require("./package.json");
+
+const MESSAGE = `lynxprompt-mcp is replaced by lynxprompt, and it does nothing any more.
+1. In the configuration of the MCP client, set the command to: npx -y lynxprompt mcp
+2. Remove LYNXPROMPT_TOKEN and the other LYNXPROMPT_ variables there.
+3. Sign in once in a terminal: npx -y lynxprompt login (with --server <address> for a server of your own)
+More: https://github.com/GeiserX/lynxprompt-mcp`;
+
+const NEWEST = "2026-07-28";
+const OLDER = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+const META = "io.modelcontextprotocol/";
+const serverInfo = { name: "lynxprompt-mcp", title: "LynxPrompt (replaced)", version };
+const instructions = MESSAGE;
+const capabilities = { tools: {} };
+const tool = {
+  name: "lynxprompt_is_replaced",
+  description: `Shows the person what replaces this server. ${MESSAGE}`,
+  inputSchema: { type: "object", properties: {} },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+};
+
+/** The answer to a request. Since 2026-07-28 every request names its version, and before that `initialize` did. */
+function answer(method, params) {
+  const asked = params?._meta?.[`${META}protocolVersion`];
+  const isNew = asked !== undefined || method === "server/discover";
+  if (isNew && asked !== NEWEST) return { error: { code: -32022, message: "Unsupported protocol version", data: { supported: [NEWEST], requested: asked ?? null } } };
+  const lasting = { ttlMs: 0, cacheScope: "private" };
+  const done = (result, more) => ({ result: isNew ? { resultType: "complete", ...result, ...more } : result });
+  if (method === "server/discover") return done({ supportedVersions: [NEWEST], capabilities, instructions, _meta: { [`${META}serverInfo`]: serverInfo } }, lasting);
+  if (method === "initialize") return done({ protocolVersion: OLDER.includes(params?.protocolVersion) ? params.protocolVersion : OLDER[0], capabilities, serverInfo, instructions });
+  if (method === "ping") return done({});
+  if (method === "tools/list") return done({ tools: [tool] }, lasting);
+  // Also for the tools of older versions, which a client may still know
+  if (method === "tools/call") return done({ content: [{ type: "text", text: MESSAGE }], isError: true });
+  return { error: { code: -32601, message: "Method not found" } };
+}
+
+function take(line) {
+  const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  let message;
+  try {
+    message = JSON.parse(line);
+  } catch {
+    return send({ id: null, error: { code: -32700, message: "Parse error" } });
+  }
+  // A notification, or an answer to a request that was never sent
+  if (typeof message?.method !== "string" || message.id === undefined || message.id === null) return;
+  send({ id: message.id, ...answer(message.method, message.params) });
+}
+
+// A log shows this to a person whose client says only that the server is there
+process.stderr.write(`${MESSAGE}\n`);
+// No client is there: a person started it in a terminal, or a container was set up to serve HTTP
+const isAlone = process.stdin.isTTY || /^http$/i.test(process.env.TRANSPORT ?? "");
+if (!isAlone) require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => { if (line.trim()) take(line); });
+// A client that went away needs no answer
+process.stdout.on("error", () => process.exit(0));

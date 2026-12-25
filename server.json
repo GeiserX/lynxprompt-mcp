@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.GeiserX/lynxprompt-mcp",
   "title": "LynxPrompt",
-  "description": "Search, read and manage AI agent instruction blueprints (AGENTS.md, CLAUDE.md) on LynxPrompt",
+  "description": "Replaced by the npm package lynxprompt. Use: npx -y lynxprompt mcp",
   "websiteUrl": "https://github.com/GeiserX/lynxprompt-mcp",
   "icons": [
     {
@@ -25,88 +25,22 @@
     "source": "github",
     "id": "1198347204"
   },
-  "version": "0.4.0",
+  "version": "0.5.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "lynxprompt-mcp",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "transport": {
         "type": "stdio"
-      },
-      "environmentVariables": [
-        {
-          "name": "LYNXPROMPT_TOKEN",
-          "description": "LynxPrompt API token (lp_...), created under Settings > API tokens. Needed for everything except search_blueprints.",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": true
-        },
-        {
-          "name": "LYNXPROMPT_URL",
-          "description": "LynxPrompt instance URL; https:// unless the host is local, private or on a tailnet.",
-          "isRequired": false,
-          "format": "string",
-          "isSecret": false,
-          "default": "https://lynxprompt.com"
-        },
-        {
-          "name": "LYNXPROMPT_READ_ONLY",
-          "description": "Set to true to register only the read tools (no create, update or delete).",
-          "isRequired": false,
-          "format": "boolean",
-          "isSecret": false,
-          "default": "false"
-        },
-        {
-          "name": "LYNXPROMPT_ALLOW_PUBLISH",
-          "description": "Set to true to let the write tools publish: visibility PUBLIC, and edits of a blueprint that is already public.",
-          "isRequired": false,
-          "format": "boolean",
-          "isSecret": false,
-          "default": "false"
-        }
-      ]
+      }
     },
     {
       "registryType": "oci",
-      "identifier": "drumsergio/lynxprompt-mcp:v0.4.0",
+      "identifier": "drumsergio/lynxprompt-mcp:v0.5.0",
       "transport": {
         "type": "stdio"
-      },
-      "environmentVariables": [
-        {
-          "name": "LYNXPROMPT_TOKEN",
-          "description": "LynxPrompt API token (lp_...), created under Settings > API tokens. Needed for everything except search_blueprints.",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": true
-        },
-        {
-          "name": "LYNXPROMPT_URL",
-          "description": "LynxPrompt instance URL; https:// unless the host is local, private or on a tailnet.",
-          "isRequired": false,
-          "format": "string",
-          "isSecret": false,
-          "default": "https://lynxprompt.com"
-        },
-        {
-          "name": "LYNXPROMPT_READ_ONLY",
-          "description": "Set to true to register only the read tools (no create, update or delete).",
-          "isRequired": false,
-          "format": "boolean",
-          "isSecret": false,
-          "default": "false"
-        },
-        {
-          "name": "LYNXPROMPT_ALLOW_PUBLISH",
-          "description": "Set to true to let the write tools publish: visibility PUBLIC, and edits of a blueprint that is already public.",
-          "isRequired": false,
-          "format": "boolean",
-          "isSecret": false,
-          "default": "false"
-        }
-      ]
+      }
     }
   ]
 }
