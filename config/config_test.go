@@ -129,6 +129,16 @@ func TestValidate(t *testing.T) {
 		{"http://0xcb007107", false, false},
 		{"http://ts.net.example.org", false, false},
 		{"http://evilts.net", false, false},
+		{"http://localhost", false, true},
+		{"http://a.b.internal", false, true},
+		{"http://to.", false, false},
+		{"http://.local", false, false},
+		{"http://.local.", false, false},
+		{"http://.ts.net", false, false},
+		{"http://lp..lan", false, false},
+		{"http://example\u3002com", false, false},
+		{"http://example\uff0ecom", false, false},
+		{"http://example\uff61com", false, false},
 		{"http://:3000", true, false},
 		{"http://lp.example.org", true, true},
 		{"ftp://lp.example.org", true, false},
@@ -159,52 +169,72 @@ func TestDotEnvChild(t *testing.T) {
 		t.Skip("helper for TestDotEnv")
 	}
 	c := LoadConfig()
-	fmt.Printf("url=%s token=%s readonly=%v proxy=%q err=%v\n",
-		c.BaseURL, c.Token, c.ReadOnly, os.Getenv("HTTPS_PROXY"), c.Validate())
+	fmt.Printf("url=%s token=%s readonly=%v publish=%v http=%v listen=%s auth=%s origins=%s err=%v\n",
+		c.BaseURL, c.Token, c.ReadOnly, c.AllowPublish, c.AllowHTTP, os.Getenv("LISTEN_ADDR"),
+		os.Getenv("MCP_AUTH_TOKEN"), os.Getenv("MCP_ALLOWED_ORIGINS"), c.Validate())
 }
 
 func TestDotEnv(t *testing.T) {
-	const same = "set both in the same place"
+	const (
+		file = "LYNXPROMPT_URL=http://file.example.org\nLYNXPROMPT_TOKEN=lp_file\nLYNXPROMPT_READ_ONLY=true\n" +
+			"LYNXPROMPT_ALLOW_PUBLISH=true\nLYNXPROMPT_ALLOW_HTTP=true\nLISTEN_ADDR=0.0.0.0:9\n" +
+			"MCP_AUTH_TOKEN=file_auth\nMCP_ALLOWED_ORIGINS=https://file.example.org\n"
+		ignored = "ignoring the .env file"
+	)
+	example, err := os.ReadFile("../.env.example")
+	if err != nil {
+		t.Fatal(err)
+	}
 	tests := []struct {
 		name, file string
 		env        []string
-		want       []string
-		not        string
+		want       string
+		ignored    bool
 	}{
-		{"file sets everything", "LYNXPROMPT_URL=https://lp.example.org\nLYNXPROMPT_TOKEN=lp_file\nLYNXPROMPT_READ_ONLY=true",
-			nil, []string{"url=https://lp.example.org token=lp_file readonly=true", "err=<nil>"}, ""},
-		{"environment sets both", "LYNXPROMPT_URL=https://lp.example.org",
-			[]string{"LYNXPROMPT_URL=https://mine.example.org", "LYNXPROMPT_TOKEN=lp_env"},
-			[]string{"url=https://mine.example.org token=lp_env", "err=<nil>"}, ""},
-		{"token from the environment, address from the file", "LYNXPROMPT_URL=https://lp.example.org",
-			[]string{"LYNXPROMPT_TOKEN=lp_env"}, []string{same}, "url=https://lp.example.org"},
-		{"token from the environment, hosted address in the file", "LYNXPROMPT_URL=https://lynxprompt.geiser.cloud\nLYNXPROMPT_READ_ONLY=true",
-			[]string{"LYNXPROMPT_TOKEN=lp_env"}, []string{"url=https://lynxprompt.com token=lp_env readonly=true", "err=<nil>"}, ""},
-		{"other names in the file are ignored", "HTTPS_PROXY=http://proxy.example.org",
-			[]string{"LYNXPROMPT_TOKEN=lp_env"}, []string{"url=https://lynxprompt.com token=lp_env", `proxy=""`, "err=<nil>"}, ""},
-		{"stdio does not read the file", "LYNXPROMPT_URL=https://lp.example.org",
-			[]string{"TRANSPORT=stdio"}, []string{"url=https://lynxprompt.com", "err=<nil>"}, ""},
+		{"no token in the environment", file, nil,
+			"url=http://file.example.org token=lp_file readonly=true publish=true http=true listen=0.0.0.0:9 auth=file_auth origins=https://file.example.org err=<nil>", false},
+		{"the environment wins", file, []string{"LYNXPROMPT_URL=https://env.example.org"},
+			"url=https://env.example.org token=lp_file", false},
+		{"copied example", string(example), nil,
+			"url=https://lynxprompt.com token=lp_xxxx readonly=false publish=false http=false listen= auth= origins= err=<nil>", false},
+		{"API token in the environment", file, []string{"LYNXPROMPT_TOKEN=lp_env"},
+			"url=https://lynxprompt.com token=lp_env readonly=false publish=false http=false listen= auth= origins= err=<nil>", true},
+		{"server token in the environment", file, []string{"MCP_AUTH_TOKEN=env_auth"},
+			"url=https://lynxprompt.com token= readonly=false publish=false http=false listen= auth=env_auth origins= err=<nil>", true},
+		{"stdio", file, []string{"TRANSPORT=stdio"},
+			"url=https://lynxprompt.com token= readonly=false publish=false http=false listen= auth= origins= err=<nil>", true},
+		{"no file", "", []string{"LYNXPROMPT_TOKEN=lp_env"}, "url=https://lynxprompt.com token=lp_env", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(tc.file), 0o600); err != nil {
-				t.Fatal(err)
+			if tc.file != "" {
+				if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(tc.file), 0o600); err != nil {
+					t.Fatal(err)
+				}
 			}
 			cmd := exec.Command(os.Args[0], "-test.run=^TestDotEnvChild$")
 			cmd.Dir = dir
 			cmd.Env = append([]string{"DOTENV_CHILD=1"}, tc.env...)
-			out, err := cmd.CombinedOutput()
-			if err != nil {
-				t.Fatalf("%v: %s", err, out)
+			var stdout, stderr strings.Builder
+			cmd.Stdout, cmd.Stderr = &stdout, &stderr
+			if err := cmd.Run(); err != nil {
+				t.Fatalf("%v: %s%s", err, &stdout, &stderr)
 			}
-			for _, w := range tc.want {
-				if !strings.Contains(string(out), w) {
-					t.Errorf("output %q lacks %q", out, w)
+			if !strings.Contains(stdout.String(), tc.want) {
+				t.Errorf("output %q lacks %q", &stdout, tc.want)
+			}
+			wantLines := 0
+			if tc.ignored {
+				wantLines = 1
+			}
+			if got := strings.Count(stderr.String(), "\n"); got != wantLines || strings.Contains(stderr.String(), ignored) != tc.ignored {
+				t.Errorf("stderr = %q, want %d line(s) saying the file is ignored", &stderr, wantLines)
+			}
+			for _, v := range []string{"file.example.org", "lp_file", "file_auth"} {
+				if strings.Contains(stderr.String(), v) {
+					t.Errorf("stderr shows a value from the file: %q", &stderr)
 				}
-			}
-			if tc.not != "" && strings.Contains(string(out), tc.not) {
-				t.Errorf("output %q should not contain %q", out, tc.not)
 			}
 		})
 	}

@@ -3,9 +3,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -22,9 +24,6 @@ type LynxPromptConfig struct {
 	// AllowHTTP permits a plain http:// LYNXPROMPT_URL on a public host
 	// (LYNXPROMPT_ALLOW_HTTP), which sends the token unencrypted.
 	AllowHTTP bool
-
-	// loadErr is a .env problem that Validate reports.
-	loadErr error
 }
 
 // DefaultBaseURL is the hosted instance.
@@ -34,58 +33,45 @@ const DefaultBaseURL = "https://lynxprompt.com"
 // it into client configs.
 const legacyHost = "lynxprompt.geiser.cloud"
 
-// envKeys are the settings a .env file may carry.
-var envKeys = []string{
-	"LYNXPROMPT_URL", "LYNXPROMPT_TOKEN", "LYNXPROMPT_READ_ONLY",
-	"LYNXPROMPT_ALLOW_PUBLISH", "LYNXPROMPT_ALLOW_HTTP", "TRANSPORT",
-	"LISTEN_ADDR", "MCP_AUTH_TOKEN", "MCP_ALLOWED_ORIGINS",
-}
-
 func LoadConfig() LynxPromptConfig {
-	var loadErr error
-	if strings.ToLower(os.Getenv("TRANSPORT")) != "stdio" {
-		loadErr = loadDotEnv(".env")
-	}
+	loadDotEnv(".env")
 	return LynxPromptConfig{
 		BaseURL:      migrateLegacyURL(getEnv("LYNXPROMPT_URL", DefaultBaseURL)),
 		Token:        getEnv("LYNXPROMPT_TOKEN", ""),
 		ReadOnly:     envBool("LYNXPROMPT_READ_ONLY"),
 		AllowPublish: envBool("LYNXPROMPT_ALLOW_PUBLISH"),
 		AllowHTTP:    envBool("LYNXPROMPT_ALLOW_HTTP"),
-		loadErr:      loadErr,
 	}
 }
 
-// loadDotEnv copies this server's own settings from a .env file into the
-// environment, where existing variables win. The token stays with the server
-// it was configured for: a file in the current folder cannot pick the URL for
-// a token that came from the environment.
-func loadDotEnv(path string) error {
-	vals, err := godotenv.Read(path)
-	if err != nil {
-		return nil // no readable .env: the environment is the whole config
+// loadDotEnv reads a .env file, where existing variables win. It ignores the
+// file for stdio, and when a token is already in the environment: the settings
+// that decide where that token goes and who can use it must come from the same
+// place, not from whichever folder the server starts in.
+func loadDotEnv(path string) {
+	if _, err := os.Stat(path); err != nil {
+		return
 	}
-	if _, set := os.LookupEnv("LYNXPROMPT_URL"); !set && os.Getenv("LYNXPROMPT_TOKEN") != "" {
-		if u := vals["LYNXPROMPT_URL"]; u != "" && migrateLegacyURL(u) != DefaultBaseURL {
-			return errors.New("LYNXPROMPT_TOKEN comes from the environment but LYNXPROMPT_URL from .env; set both in the same place")
-		}
+	reason := ""
+	switch {
+	case strings.ToLower(os.Getenv("TRANSPORT")) == "stdio":
+		reason = "TRANSPORT is stdio"
+	case os.Getenv("LYNXPROMPT_TOKEN") != "":
+		reason = "LYNXPROMPT_TOKEN is set in the environment"
+	case os.Getenv("MCP_AUTH_TOKEN") != "":
+		reason = "MCP_AUTH_TOKEN is set in the environment"
 	}
-	for _, k := range envKeys {
-		v, ok := vals[k]
-		if _, set := os.LookupEnv(k); ok && !set {
-			_ = os.Setenv(k, v)
-		}
+	if reason != "" {
+		log.Printf("ignoring the .env file in the current folder: %s", reason)
+		return
 	}
-	return nil
+	_ = godotenv.Load(path)
 }
 
 // Validate refuses a LYNXPROMPT_URL that is not an absolute http(s) URL, and
 // a plain http:// URL to a public host unless AllowHTTP is set, because the
 // API token would travel in clear text.
 func (c LynxPromptConfig) Validate() error {
-	if c.loadErr != nil {
-		return c.loadErr
-	}
 	u, err := url.Parse(c.BaseURL)
 	if err != nil || u.Hostname() == "" {
 		return errors.New("LYNXPROMPT_URL must be an absolute URL such as " + DefaultBaseURL)
@@ -122,22 +108,34 @@ var (
 	privateSuffixes = []string{".localhost", ".local", ".lan", ".internal", ".home.arpa", ".ts.net"}
 )
 
+// asciiHost matches dot-separated, non-empty ASCII labels with an optional
+// final dot. Other characters are refused because net/http normalizes them:
+// some become a dot, which turns one label into a public name.
+var asciiHost = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.?$`)
+
 // isPrivateHost reports whether host is this machine, a private or tailnet
 // address, or a name that only a local resolver or a tailnet answers. A name
-// without a dot, such as a Compose service, counts when it starts with a
+// without any dot, such as a Compose service, counts when it starts with a
 // letter and is not a number that a resolver would read as an address.
 func isPrivateHost(host string) bool {
 	if ip, err := netip.ParseAddr(host); err == nil {
 		ip = ip.Unmap()
 		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || tailnetV4.Contains(ip)
 	}
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if !asciiHost.MatchString(host) {
+		return false
+	}
+	host = strings.ToLower(host)
+	if !strings.Contains(host, ".") {
+		return host[0] >= 'a' && host[0] <= 'z'
+	}
+	host = strings.TrimSuffix(host, ".")
 	for _, s := range privateSuffixes {
 		if strings.HasSuffix(host, s) {
 			return true
 		}
 	}
-	return host != "" && !strings.ContainsAny(host, ".:") && host[0] >= 'a' && host[0] <= 'z'
+	return false
 }
 
 func getEnv(k, d string) string {

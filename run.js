@@ -8,7 +8,13 @@ const { install } = require("./postinstall.js");
 // there yet: fetch and verify it on first use.
 install()
   .then((binPath) => {
-    const env = Object.assign({}, process.env, { TRANSPORT: "stdio" });
+    const env = Object.assign({}, process.env);
+    // Windows ignores case in variable names, but this copy does not: a second
+    // spelling would reach the server next to ours.
+    for (const key of Object.keys(env)) {
+      if (/^transport$/i.test(key)) delete env[key];
+    }
+    env.TRANSPORT = "stdio";
     const child = spawn(binPath, process.argv.slice(2), { env, stdio: "inherit" });
     for (const sig of ["SIGINT", "SIGTERM"]) {
       process.on(sig, () => child.kill(sig));

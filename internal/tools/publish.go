@@ -25,7 +25,9 @@ func refusePublicVisibility(next server.ToolHandlerFunc) server.ToolHandlerFunc 
 
 // refusePublicUpdate refuses to change a blueprint that is already public,
 // because the new text would be public at once. An update that makes it
-// PRIVATE or TEAM passes.
+// PRIVATE or TEAM passes. The API has no condition on visibility, so a
+// blueprint that its owner publishes between the read and the write is not
+// covered.
 func refusePublicUpdate(lp *client.Client, next server.ToolHandlerFunc) server.ToolHandlerFunc {
 	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		if v, _ := optString(req, "visibility"); v != "" {
