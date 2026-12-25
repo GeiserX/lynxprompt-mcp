@@ -66,6 +66,14 @@ test("lines that are no request do not stop it", async () => {
   assert.deepEqual(answers.slice(1).map((a) => a.id), [2, 3]);
 });
 
+test("several requests in one list get one list of answers", async () => {
+  const one = (id, method) => ({ jsonrpc: "2.0", id, method });
+  const { answers } = await run([JSON.stringify([one(1, "tools/list"), { jsonrpc: "2.0", method: "notifications/initialized" }, one(2, "ping")])]);
+  assert.equal(answers.length, 1);
+  assert.deepEqual(answers[0].map((a) => [a.jsonrpc, a.id]), [["2.0", 1], ["2.0", 2]]);
+  assert.match(answers[0][0].result.tools[0].description, WORDS);
+});
+
 test("without a client it says the same and ends", async () => {
   // The input stays open here, so it has to end by itself
   const { code, err, answers } = await run(null, { TRANSPORT: "http" });

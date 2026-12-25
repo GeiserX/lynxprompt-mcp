@@ -42,17 +42,24 @@ function answer(method, params) {
   return { error: { code: -32601, message: "Method not found" } };
 }
 
+/** Null for a notification, and for an answer to a request that was never sent. */
+function reply(message) {
+  if (typeof message?.method !== "string" || message.id === undefined || message.id === null) return null;
+  return { jsonrpc: "2.0", id: message.id, ...answer(message.method, message.params) };
+}
+
 function take(line) {
-  const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
   let message;
   try {
     message = JSON.parse(line);
   } catch {
-    return send({ id: null, error: { code: -32700, message: "Parse error" } });
+    return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   }
-  // A notification, or an answer to a request that was never sent
-  if (typeof message?.method !== "string" || message.id === undefined || message.id === null) return;
-  send({ id: message.id, ...answer(message.method, message.params) });
+  // Version 2025-03-26 also has several requests in one list
+  const isList = Array.isArray(message);
+  const replies = (isList ? message : [message]).map(reply).filter(Boolean);
+  if (replies.length) send(isList ? replies : replies[0]);
 }
 
 // A log shows this to a person whose client says only that the server is there
