@@ -42,9 +42,12 @@ function answer(method, params) {
   return { error: { code: -32601, message: "Method not found" } };
 }
 
+const failed = (code, message) => ({ jsonrpc: "2.0", id: null, error: { code, message } });
+
 /** Null for a notification, and for an answer to a request that was never sent. */
 function reply(message) {
-  if (typeof message?.method !== "string" || message.id === undefined || message.id === null) return null;
+  if (typeof message?.method !== "string") return message?.result !== undefined || message?.error !== undefined ? null : failed(-32600, "Invalid Request");
+  if (message.id === undefined || message.id === null) return null;
   return { jsonrpc: "2.0", id: message.id, ...answer(message.method, message.params) };
 }
 
@@ -54,10 +57,11 @@ function take(line) {
   try {
     message = JSON.parse(line);
   } catch {
-    return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+    return send(failed(-32700, "Parse error"));
   }
   // Version 2025-03-26 also has several requests in one list
   const isList = Array.isArray(message);
+  if (isList && !message.length) return send(failed(-32600, "Invalid Request"));
   const replies = (isList ? message : [message]).map(reply).filter(Boolean);
   if (replies.length) send(isList ? replies : replies[0]);
 }

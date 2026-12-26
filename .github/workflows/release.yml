@@ -20,6 +20,8 @@ jobs:
       - name: The tag, package.json and server.json name one version
         run: |
           v="${GITHUB_REF_NAME#v}"
+          # Every release moves `latest`, so there is no prerelease
+          case "$v" in *-*) echo "::error::$v is a prerelease"; exit 1 ;; esac
           jq -e --arg v "$v" '.version == $v' package.json
           jq -e --arg v "$v" '.version == $v and .packages[0].version == $v and .packages[1].identifier == "drumsergio/lynxprompt-mcp:v" + $v' server.json
       # The message sends everyone to `lynxprompt mcp`, which 4.x does not have
@@ -45,12 +47,6 @@ jobs:
           for arch in amd64 arm64; do
             docker buildx build --push --provenance=false --platform "linux/$arch" -t "$image:latest-$arch" .
           done
-      - uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-          repository: drumsergio/lynxprompt-mcp
-          short-description: "Replaced by the npm package lynxprompt: npx -y lynxprompt mcp"
 
   npm:
     needs: check
@@ -69,7 +65,23 @@ jobs:
           check-latest: true
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - run: npm publish
+      # A second run goes on when the first one already published the version
+      - run: npm view "lynxprompt-mcp@${GITHUB_REF_NAME#v}" version | grep . || npm publish
+
+  # On its own, so that a failure here stops no other job
+  docker-description:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: drumsergio/lynxprompt-mcp
+          short-description: "Replaced by the npm package lynxprompt: npx -y lynxprompt mcp"
 
   # The registry reads the npm version and the image, so it comes after both
   mcp-registry:

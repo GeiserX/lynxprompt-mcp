@@ -60,11 +60,13 @@ test("a client of 2026-07-28 gets the message", async () => {
   assert.deepEqual([answers[3].error.code, answers[3].error.data.supported], [-32022, ["2026-07-28"]]);
 });
 
-test("lines that are no request do not stop it", async () => {
-  const { code, answers } = await run(["{", "", "null", "7", "[]", '{"id":1,"result":{}}', { id: 2, method: "ping" }, { id: 3, method: "tools/list", params: null }]);
+test("lines that are no request get an error, and do not stop it", async () => {
+  const { code, answers } = await run(["{", "", "null", "7", "[]", "{}", "[1,{}]", '{"id":1,"result":{}}', '{"id":1,"error":{}}', '{"method":"notifications/initialized"}', { id: 2, method: "ping" }, { id: 3, method: "tools/list", params: null }]);
   assert.equal(code, 0);
+  const invalid = { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } };
   assert.equal(answers[0].error.code, -32700);
-  assert.deepEqual(answers.slice(1).map((a) => a.id), [2, 3]);
+  assert.deepEqual(answers.slice(1, 6), [invalid, invalid, invalid, invalid, [invalid, invalid]]);
+  assert.deepEqual(answers.slice(6).map((a) => a.id), [2, 3]);
 });
 
 test("several requests in one list get one list of answers", async () => {

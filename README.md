@@ -54,6 +54,8 @@ args = ["-y", "lynxprompt", "mcp"]
 
 **Docker and HTTP**: the new server has no Docker image and no HTTP address. Remove the container, and let the client start `npx -y lynxprompt mcp` on its own machine, as in the examples above.
 
+If you need the HTTP address, stay on version 4 of your own LynxPrompt server and pin the image `drumsergio/lynxprompt-mcp:v0.4.0`. The tag `latest` moves to 0.5.0, which only shows this message.
+
 ## Useful tools & discounts
 
 - **[CashPilot](https://github.com/GeiserX/CashPilot)** — another project by the same author: a self-hosted dashboard that puts idle homelab hardware to work.
