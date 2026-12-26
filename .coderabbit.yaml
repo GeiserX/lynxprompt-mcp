@@ -14,9 +14,6 @@ reviews:
     ignore_title_keywords:
       - "WIP"
       - "DO NOT REVIEW"
-  path_filters:
-    - "!vendor/**"
-    - "!**/*.pb.go"
   tools:
     gitleaks:
       enabled: true

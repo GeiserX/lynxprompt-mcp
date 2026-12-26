@@ -1,4 +1,6 @@
 node_modules/
+# Releases up to 0.4.0 read it, so a checkout can still hold one with a token
+.env
 
 # Beads: bead text lives in the Dolt tracker only, never in git
 .beads/issues.jsonl
