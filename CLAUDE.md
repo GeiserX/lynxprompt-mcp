@@ -2,10 +2,12 @@
 
 This repository is finished. `npx -y lynxprompt mcp` from [LynxPrompt](https://github.com/GeiserX/LynxPrompt) replaces it. Add nothing here.
 
-- `index.js`: the whole program. It answers an MCP client with one message, needs no package, reads no token and sends no request
-- `index.test.js`: `node --test`
+- `index.js`: the whole program. It answers an MCP client with one message, needs no package, reads no setting and sends no request
+- `index.test.js`: its tests. Run them with `node --test`
 - `Dockerfile`, `server.json`, `glama.json`: the listings on Docker Hub, the MCP Registry and Glama
-- `.github/workflows/release.yml`: only for a last security release. The version stands in `package.json` once and in `server.json` three times
+- `docs/images/banner.svg`: the npm pages of older releases show it
+- `.github/workflows/ci.yml`: the rules of `main` require its two jobs by name, `test` and `build-arm64`
+- `.github/workflows/release.yml`: a tag `v*.*.*` publishes to npm, Docker Hub, the MCP Registry and GitHub. It refuses to run while `lynxprompt` on npm is older than 5, which has no `mcp` command. After 0.5.0 it is only for a last security release. The version stands in `package.json` once and in `server.json` three times
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:6cd5cc61 -->
 ## Beads Issue Tracker

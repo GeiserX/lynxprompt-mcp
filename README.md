@@ -1,20 +1,19 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/GeiserX/lynxprompt-mcp/main/docs/images/banner.svg" alt="lynxprompt-mcp" width="900"/>
-</p>
-
 # lynxprompt-mcp is replaced
 
 The MCP server is now part of the npm package [`lynxprompt`](https://www.npmjs.com/package/lynxprompt). Start it with `npx -y lynxprompt mcp`. This repository gets no more changes.
 
-The last release, 0.5.0, only shows this message in your MCP client. Older releases do not work with a LynxPrompt server of version 5.
+The last release, 0.5.0, has none of the old tools. It only tells your MCP client what to change. Older releases do not work with a LynxPrompt server of version 5.
 
 ## What to change
 
-1. Sign in once in a terminal: `npx -y lynxprompt login`. For a server of your own, add `--server https://lynxprompt.example`.
-2. Change the configuration of your client as below. Remove `LYNXPROMPT_TOKEN` and every other `LYNXPROMPT_` variable. The new server uses the login of your machine.
-3. Restart the client.
+You need Node.js 24.5 or newer. Node.js 22 works from 22.21.
 
-The new server only reads. To let an agent save items too, add `--write` after `mcp`.
+1. Sign in once in a terminal: `npx -y lynxprompt login`. If you had set `LYNXPROMPT_URL`, add `--server` and that address, for example `--server https://lynxprompt.example`.
+2. Change the configuration of your client as below. Remove `LYNXPROMPT_TOKEN` and every other `LYNXPROMPT_` variable, because the new server uses the login from step 1.
+3. Restart the client. The new server reads the login only when it starts.
+4. The old token still works. If nothing else uses it, delete it in the settings of your LynxPrompt server.
+
+Configured like this, the new server only searches and reads. To let an agent save items too, add `--write` after `mcp`.
 
 **Claude Code**
 
@@ -39,13 +38,13 @@ becomes
 { "mcpServers": { "lynxprompt": { "command": "npx", "args": ["-y", "lynxprompt", "mcp"] } } }
 ```
 
-**VS Code** (`.vscode/mcp.json`): remove the entry `lynxprompt-token` from `inputs` too.
+**VS Code** (`.vscode/mcp.json`): also remove the entry `lynxprompt-token` from `inputs`.
 
 ```json
 { "servers": { "lynxprompt": { "type": "stdio", "command": "npx", "args": ["-y", "lynxprompt", "mcp"] } } }
 ```
 
-**Codex** (`~/.codex/config.toml`): remove the line `env`.
+**Codex** (`~/.codex/config.toml`): also remove the line that starts with `env`.
 
 ```toml
 [mcp_servers.lynxprompt]
@@ -53,7 +52,7 @@ command = "npx"
 args = ["-y", "lynxprompt", "mcp"]
 ```
 
-**Docker and HTTP**: there is no image and no HTTP server any more. Run the command above on the machine of the client.
+**Docker and HTTP**: the new server has no Docker image and no HTTP address. Remove the container, and let the client start `npx -y lynxprompt mcp` on its own machine, as in the examples above.
 
 ## Useful tools & discounts
 
