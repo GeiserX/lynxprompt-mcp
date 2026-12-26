@@ -19,7 +19,8 @@ jobs:
           persist-credentials: false
       - run: node --test
 
-  # Both images as a release makes them. Nothing runs in the build, so it needs no emulation
+  # Both images as a release makes them. Nothing runs in the build, so it needs no emulation.
+  # The rules of the branch main ask for a check with this name
   build-arm64:
     runs-on: ubuntu-latest
     timeout-minutes: 10

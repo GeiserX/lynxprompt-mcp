@@ -22,6 +22,9 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           jq -e --arg v "$v" '.version == $v' package.json
           jq -e --arg v "$v" '.version == $v and .packages[0].version == $v and .packages[1].identifier == "drumsergio/lynxprompt-mcp:v" + $v' server.json
+      # The message sends everyone to `lynxprompt mcp`, which 4.x does not have
+      - name: npm gives people version 5 of lynxprompt or newer
+        run: test "$(npm view lynxprompt version | cut -d. -f1)" -ge 5
 
   docker:
     needs: check
@@ -47,6 +50,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: drumsergio/lynxprompt-mcp
+          short-description: "Replaced by the npm package lynxprompt: npx -y lynxprompt mcp"
 
   npm:
     needs: check
