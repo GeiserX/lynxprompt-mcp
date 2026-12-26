@@ -5,7 +5,8 @@ const { spawn } = require("node:child_process");
 const { test } = require("node:test");
 
 const { version } = require("./package.json");
-const WORDS = /npx -y lynxprompt mcp/;
+// The new server reads the login when it starts, so the login comes before the restart
+const WORDS = /npx -y lynxprompt login[^]*npx -y lynxprompt mcp[^]*restart/;
 const modern = { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } };
 
 /** Sends the lines, closes the input, and waits for the end. */
@@ -14,7 +15,7 @@ function run(lines, env = {}) {
   let [out, err] = ["", ""];
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (err += d));
-  if (lines) child.stdin.end(lines.map((l) => (typeof l === "string" ? l : JSON.stringify({ jsonrpc: "2.0", ...l })) + "\n").join(""));
+  child.stdin.end(lines.map((l) => (typeof l === "string" ? l : JSON.stringify({ jsonrpc: "2.0", ...l })) + "\n").join(""));
   return new Promise((done) => child.on("close", (code) => done({ code, err, answers: out.split("\n").filter(Boolean).map((l) => JSON.parse(l)) })));
 }
 
@@ -74,9 +75,13 @@ test("several requests in one list get one list of answers", async () => {
   assert.match(answers[0][0].result.tools[0].description, WORDS);
 });
 
+test("a TRANSPORT that is meant for another program changes nothing", async () => {
+  const { answers } = await run([{ id: 1, method: "tools/list" }], { TRANSPORT: "http" });
+  assert.match(answers[0].result.tools[0].description, WORDS);
+});
+
 test("without a client it says the same and ends", async () => {
-  // The input stays open here, so it has to end by itself
-  const { code, err, answers } = await run(null, { TRANSPORT: "http" });
+  const { code, err, answers } = await run([]);
   assert.equal(code, 0);
   assert.match(err, WORDS);
   assert.deepEqual(answers, []);

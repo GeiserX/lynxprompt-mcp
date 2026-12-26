@@ -8,9 +8,9 @@
 const { version } = require("./package.json");
 
 const MESSAGE = `lynxprompt-mcp is replaced by lynxprompt, and it does nothing any more.
-1. In the configuration of the MCP client, set the command to: npx -y lynxprompt mcp
-2. Remove LYNXPROMPT_TOKEN and the other LYNXPROMPT_ variables there.
-3. Sign in once in a terminal: npx -y lynxprompt login (with --server <address> for a server of your own)
+1. Sign in once in a terminal: npx -y lynxprompt login (with --server <address> for a server of your own)
+2. In the configuration of the MCP client, set the command to: npx -y lynxprompt mcp
+3. Remove LYNXPROMPT_TOKEN and the other LYNXPROMPT_ variables there, and restart the client.
 More: https://github.com/GeiserX/lynxprompt-mcp`;
 
 const NEWEST = "2026-07-28";
@@ -64,8 +64,7 @@ function take(line) {
 
 // A log shows this to a person whose client says only that the server is there
 process.stderr.write(`${MESSAGE}\n`);
-// No client is there: a person started it in a terminal, or a container was set up to serve HTTP
-const isAlone = process.stdin.isTTY || /^http$/i.test(process.env.TRANSPORT ?? "");
-if (!isAlone) require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => { if (line.trim()) take(line); });
+// In a terminal there is no client, so it ends here
+if (!process.stdin.isTTY) require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => { if (line.trim()) take(line); });
 // A client that went away needs no answer
 process.stdout.on("error", () => process.exit(0));
