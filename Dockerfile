@@ -1,28 +1,5 @@
-# Base images are pinned by digest; Dependabot (docker ecosystem) bumps tag and digest together.
-FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS builder
-ARG VERSION=dev
-ARG COMMIT=none
-ARG DATE=unknown
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/geiserx/lynxprompt-mcp/version.Version=${VERSION} -X github.com/geiserx/lynxprompt-mcp/version.Commit=${COMMIT} -X github.com/geiserx/lynxprompt-mcp/version.Date=${DATE}" \
-    -o /out/lynxprompt-mcp ./cmd/server
-
-FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-# The base image can lag the CA bundle; take the current one, which drops
-# the compromised eMudhra (emSign) intermediates.
-RUN apk upgrade --no-cache ca-certificates-bundle
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 LABEL io.modelcontextprotocol.server.name="io.github.GeiserX/lynxprompt-mcp"
-COPY --from=builder /out/lynxprompt-mcp /usr/local/bin/lynxprompt-mcp
-# MCP clients and the MCP Registry start the image as `docker run -i`, so the
-# default transport is stdio. For the HTTP server set TRANSPORT=http and an
-# MCP_AUTH_TOKEN of 32+ characters: it listens on every interface in here.
-ENV TRANSPORT=stdio
-ENV LISTEN_ADDR=0.0.0.0:8080
-ENV LYNXPROMPT_URL=https://lynxprompt.com
-EXPOSE 8080
+COPY package.json index.js /app/
 USER 65532:65532
-ENTRYPOINT ["/usr/local/bin/lynxprompt-mcp"]
+ENTRYPOINT ["node", "/app/index.js"]

@@ -1,8 +1,8 @@
 {
   "name": "lynxprompt-mcp",
   "mcpName": "io.github.GeiserX/lynxprompt-mcp",
-  "version": "0.4.0",
-  "description": "MCP server for LynxPrompt — manage AI prompts, AGENTS.md and CLAUDE.md files via the Model Context Protocol",
+  "version": "0.5.0",
+  "description": "Replaced by the npm package lynxprompt: npx -y lynxprompt mcp",
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -12,24 +12,16 @@
   "author": "GeiserX",
   "keywords": [
     "mcp",
-    "model-context-protocol",
-    "lynxprompt",
-    "ai-prompts",
-    "agents-md",
-    "claude-md",
-    "prompt-management"
+    "lynxprompt"
   ],
   "bin": {
-    "lynxprompt-mcp": "run.js"
+    "lynxprompt-mcp": "index.js"
   },
   "scripts": {
-    "postinstall": "node postinstall.js",
     "test": "node --test"
   },
   "files": [
-    "run.js",
-    "postinstall.js",
-    "checksums.txt"
+    "index.js"
   ],
   "engines": {
     "node": ">=18"
